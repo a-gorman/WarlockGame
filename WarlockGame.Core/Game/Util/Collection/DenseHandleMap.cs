@@ -32,7 +32,7 @@ class DenseHandleMap<T>: IEnumerable<T> {
     public int Count => _values.Count;
     
     public Handle Add(T item) {
-        if (_values.Count > ushort.MaxValue) {
+        if (_values.Count >= ushort.MaxValue) {
             throw new Exception("Too many items in DenseHandleMap");
         }
 
@@ -152,7 +152,8 @@ class DenseHandleMap<T>: IEnumerable<T> {
         // Indicates index of next free 
         public readonly ushort Index;
         
-        public bool IsOccupied => (Generation & 0x80) == 0;
+        
+        public bool IsOccupied => (Generation & 0x8000) == 0;
         
         private Slot(ushort index, ushort generation) {
             Generation = generation;
@@ -170,9 +171,9 @@ class DenseHandleMap<T>: IEnumerable<T> {
             }
 #endif
             Slot newSlot;
-            if (Generation + 1 <= ushort.MaxValue >> 1) {
+            if ((Generation & 0x7fff) + 1 <= 0x7fff) {
                 // Add 1, but also unset the free bit
-                newSlot = new Slot(generation: (ushort)(Generation + 1 - 0x80), index: valueIndex);
+                newSlot = new Slot(generation: (ushort)(Generation + 1 - 0x8000), index: valueIndex);
             } else {
                 // Rare case: wrap the generation counter.
                 // Technically this could cause aliasing (and thus a use-after-free), but realistically won't happen.
@@ -193,7 +194,7 @@ class DenseHandleMap<T>: IEnumerable<T> {
             }
 #endif
             // This works because the *next* free slot cannot be the first slot. Gotta save every bit! 
-            return new Slot(generation: (ushort)(Generation | 0x80), index: nextFree ?? 0);
+            return new Slot(generation: (ushort)(Generation | 0x8000), index: nextFree ?? 0);
         }
     }
 }
