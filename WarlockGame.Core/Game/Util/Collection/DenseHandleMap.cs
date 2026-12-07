@@ -171,8 +171,8 @@ class DenseHandleMap<T>: IEnumerable<T> {
             }
 #endif
 
-            // This will automatically wrap the generation counter since 0x7FFF + 1 = 0x8000.
-            // // Technically this could cause aliasing (and thus a use-after-free), but realistically won't happen.
+            // This will automatically wrap the generation counter at the right time since 0x7FFF + 1 = 0x8000.
+            // Technically this could cause aliasing (and thus a use-after-free), but realistically won't happen.
             var newSlot = new Slot(generation: (ushort)((Generation + 1) & 0x7FFF), index: valueIndex);
 
             return (newSlot, Index);
