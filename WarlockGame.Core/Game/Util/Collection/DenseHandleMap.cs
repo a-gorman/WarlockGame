@@ -170,15 +170,10 @@ class DenseHandleMap<T>: IEnumerable<T> {
                 throw new Exception("DenseHandleMap tried reassigning to occupied slot");
             }
 #endif
-            Slot newSlot;
-            if ((Generation & 0x7fff) + 1 <= 0x7fff) {
-                // Add 1, but also unset the free bit
-                newSlot = new Slot(generation: (ushort)(Generation + 1 - 0x8000), index: valueIndex);
-            } else {
-                // Rare case: wrap the generation counter.
-                // Technically this could cause aliasing (and thus a use-after-free), but realistically won't happen.
-                newSlot = new Slot(generation: 0, index: valueIndex);
-            }
+
+            // This will automatically wrap the generation counter since 0x7FFF + 1 = 0x8000.
+            // // Technically this could cause aliasing (and thus a use-after-free), but realistically won't happen.
+            var newSlot = new Slot(generation: (ushort)((Generation + 1) & 0x7FFF), index: valueIndex);
 
             return (newSlot, Index);
         }
