@@ -9,7 +9,7 @@ class PowerFromDamagePerk : Perk {
     private const float GenericDefense = 0.5f;
     private const float BoundsDefense = 2f;
     private const float DamageMultiplier = 1.33f;
-    private const float DurationSeconds = 1.5f;
+    private const float DurationSeconds = 5f;
     
     
     public PowerFromDamagePerk()
