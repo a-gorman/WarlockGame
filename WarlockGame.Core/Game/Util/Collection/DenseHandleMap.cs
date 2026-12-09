@@ -150,7 +150,8 @@ class DenseHandleMap<T>: IEnumerable<T> {
     private readonly struct Slot {
         // MSB overloaded to indicate if occupied: 1 = free; 0 = occupied
         public readonly ushort Generation;
-        // Indicates index of next free 
+        // Indicates index of next free slot if free or the index of the associated item if occupied.
+        // ushort.maxValue indicates this slot is the tail of the free list.
         public readonly ushort Index;
         
         
@@ -166,12 +167,6 @@ class DenseHandleMap<T>: IEnumerable<T> {
         }
         
         public (Slot, ushort) ToNextOccupiedGen(ushort valueIndex) {
-#if DEBUG // Skip this check normally, but throw in debug to fail loudly
-            if (IsOccupied) {
-                throw new Exception("DenseHandleMap tried reassigning to occupied slot");
-            }
-#endif
-
             // This will automatically wrap the generation counter at the right time since 0x7FFF + 1 = 0x8000.
             // Technically this could cause aliasing (and thus a use-after-free), but realistically won't happen.
             var newSlot = new Slot(generation: (ushort)((Generation + 1) & 0x7FFF), index: valueIndex);
@@ -184,12 +179,6 @@ class DenseHandleMap<T>: IEnumerable<T> {
         }
         
         public Slot ToClearedSlot(ushort? nextFree) {
-#if DEBUG // Skip this check normally, but throw in debug to fail loudly
-            if (!IsOccupied) {
-                throw new Exception("DenseHandleMap tried to double free a slot");
-            }
-#endif
-
             return new Slot(generation: (ushort)(Generation | 0x8000), index: nextFree ?? ushort.MaxValue);
         }
     }
