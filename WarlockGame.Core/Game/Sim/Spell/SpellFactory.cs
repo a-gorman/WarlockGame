@@ -1,5 +1,4 @@
 using System;
-using System.ComponentModel;
 using System.Linq;
 using MonoGame.Extended;
 using WarlockGame.Core.Game.Graphics;
@@ -326,8 +325,8 @@ class SpellFactory {
                         new LocationAreaOfEffect {
                             Shape = new CircleTarget(AoeSelectors.All, innerRadius: 23, outerRadius: 27),
                             Components = [
-                                new DamageComponent { Damage = damage },
-                                new PushComponent { Force = 100 }
+                                new DamageComponent { Damage = damage, SelfFactor = 0 },
+                                new PushComponent { Force = 100, SelfFactor = 0 }
                             ]
                         }
                     ],
@@ -340,14 +339,7 @@ class SpellFactory {
                                         .FirstOrDefault(x => x.ForceId == projectile.ForceId)
                                         ?.Position),
                             new Friction(c: 0.1f),
-                            new TimedLife(duration),
-                            new OnCollision(args => {
-                                if (args.Source is Projectile projectile
-                                    && projectile.Context.Caster.Id == args.Other.Id
-                                    && initialTick + SimTime.OfSeconds(0.5f).Ticks <= _simulation.Tick) {
-                                    args.Source.IsExpired = true;
-                                }
-                            })
+                            new TimedLife(duration)
                         ];
                     })
             ]);

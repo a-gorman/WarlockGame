@@ -17,5 +17,6 @@ class SimpleCollisionFilter(params List<CollisionFilter> filters) : Behavior {
     }
 
     public static bool IgnoreFriendlies(Entity source, Entity other) => source.ForceId != other.ForceId;
+    public static bool IgnoreCaster(Entity self, Entity other) => other.Id != (self as Projectile)?.Context.Caster.Id;
     public static bool None(Entity source, Entity other) => false;
 }

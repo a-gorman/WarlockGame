@@ -13,8 +13,8 @@ sealed class Projectile : Entity {
     private static readonly Random _rand = new();
     private readonly IReadOnlyList<ILocationSpellComponent> _effects;
     private readonly IReadOnlyList<ISelfSpellComponent> _casterEffects;
-    private bool collidesWithCaster = false;
-    private bool touchedCasterLastFrame = false;
+    private bool _collidesWithCaster = false;
+    private bool _touchedCasterLastFrame = false;
     public SpellContext Context { get; }
     
     public Projectile(Vector2 position, 
@@ -56,24 +56,22 @@ sealed class Projectile : Entity {
             IsExpired = true;
         }
 
-        if (touchedCasterLastFrame == false)
-        {
-            collidesWithCaster = true;
+        if (!_touchedCasterLastFrame) {
+            _collidesWithCaster = true;
         }
 
-        touchedCasterLastFrame = false;
+        _touchedCasterLastFrame = false;
         base.Update();
     }
 
     public override void HandleCollision(Entity other) {
-        if ((other != Context.Caster || collidesWithCaster == true) && other.BlocksProjectiles ) {
+        if ((other != Context.Caster || _collidesWithCaster == true) && other.BlocksProjectiles ) {
             IsExpired = true;
             TriggerEffects();
         }
 
-        if (other == Context.Caster)
-        {
-            touchedCasterLastFrame = true;
+        if (other == Context.Caster) {
+            _touchedCasterLastFrame = true;
         }
 
         base.HandleCollision(other);
