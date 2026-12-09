@@ -88,6 +88,13 @@ internal static class Extensions {
         }
     }
 
+    extension<T>(List<T> source) {
+        public void SwapRemoveAt(int index) {
+            source[index] = source[^1];
+            source.RemoveAt(source.Count - 1);
+        }
+    }
+    
     extension(CastAction.CastType source) {
         public CastOrder.CastType ToSimType() {
             return source switch {
