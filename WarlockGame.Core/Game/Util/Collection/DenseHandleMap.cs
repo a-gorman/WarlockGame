@@ -32,7 +32,8 @@ class DenseHandleMap<T>: IEnumerable<T> {
     public int Count => _values.Count;
     
     public Handle Add(T item) {
-        if (_values.Count >= ushort.MaxValue) {
+        // -1 Because we reserve the max index to indicate the tail of the free list
+        if (_values.Count >= ushort.MaxValue - 1) {
             throw new Exception("Too many items in DenseHandleMap");
         }
 
@@ -44,7 +45,7 @@ class DenseHandleMap<T>: IEnumerable<T> {
             (Slot newSlot, ushort freeIdx) = _slots[slotIdx].ToNextOccupiedGen(valueIdx);
             _slots[slotIdx] = newSlot;
 
-            if (freeIdx == 0) { // This works because the *next* free slot can't be the first slot
+            if (freeIdx == ushort.MaxValue) {
                 _firstFreeSlot = null;
             } else {
                 _firstFreeSlot = freeIdx;
@@ -188,8 +189,8 @@ class DenseHandleMap<T>: IEnumerable<T> {
                 throw new Exception("DenseHandleMap tried to double free a slot");
             }
 #endif
-            // This works because the *next* free slot cannot be the first slot. Gotta save every bit! 
-            return new Slot(generation: (ushort)(Generation | 0x8000), index: nextFree ?? 0);
+
+            return new Slot(generation: (ushort)(Generation | 0x8000), index: nextFree ?? ushort.MaxValue);
         }
     }
 }

@@ -107,18 +107,35 @@ public class DenseHandleMapTest {
     }
     
     [Fact]
-    public void ComplexCase() {
+    public void FreeingZeroIndexDoesNotBreakFreeList() {
         var map = new DenseHandleMap<int>();
-        var handle1 = map.Add(10);
-        var handle2 = map.Add(5);
-        var handle3 = map.Add(7);
+        var handle1 = map.Add(0);
+        var handle2 = map.Add(0);
+        var handle3 = map.Add(0);
 
-        map.Count.Should().Be(3);
         map.Remove(handle2);
-        map.Count.Should().Be(2);
+        map.Remove(handle1);
+        map.Remove(handle3);
         
-        // Check does not throw
-        map.GetAt(0);
-        map.GetAt(1);
+        var handle4 = map.Add(0);
+        var handle5 = map.Add(0);
+        var handle6 = map.Add(0);
+
+        handle6.Index.Should().Be(1);
+        handle6.Generation.Should().Be(1);
+    }
+    
+    [Fact]
+    public void GenerationCounterDoesWrap() {
+        var map = new DenseHandleMap<int>();
+        Handle handle = new Handle(5);
+        for (int i = 0; i <= (ushort.MaxValue >> 1) + 1; i++) {
+            handle = map.Add(0);
+
+            map.Remove(handle);
+        }
+
+        handle.Index.Should().Be(0);
+        handle.Generation.Should().Be(0);
     }
 }
