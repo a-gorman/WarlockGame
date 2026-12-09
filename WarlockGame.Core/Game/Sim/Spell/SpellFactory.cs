@@ -331,7 +331,6 @@ class SpellFactory {
                         }
                     ],
                     additionalBehaviors: () => {
-                        var initialTick = _simulation.Tick;
                         return [
                             new AccelerateTowards(0.18f,
                                 targetLocation: projectile =>
