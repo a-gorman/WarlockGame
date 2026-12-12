@@ -36,7 +36,7 @@ class PerkManager {
     }
 
     public Perk[] GetAvailablePerks(int forceId) {
-        return _perks.Where(x => !_forcePerks.GetValueOrDefault((forceId, x.Key), false))
+        return _perks.Where(x => !HasPerk(forceId, x.Key))
             .Select(x => x.Value)
             .ToArray();
     }
@@ -45,7 +45,9 @@ class PerkManager {
         if (_perks.TryGetValue(perkId, out var perk)) {
             _forcePerks[(forceId, perkId)] = true;
             perk.OnAdded(forceId, _sim);
+            // TODO Refactor out event
             PerkChosen?.Invoke(forceId, perk);
+            _sim.EventManager.PerkPicked.Invoke(forceId, perk);
         } else { 
             Logger.Warning($"Tried to choose perk that does not exist: {perkId}", Logger.LogType.Simulation | Logger.LogType.PlayerAction);
         }
@@ -61,11 +63,11 @@ class PerkManager {
         _forcePerks.Clear();
     }
     
+    private void AddPerk(Perk perk) {
+        _perks.Add(perk.Id, perk);
+    }
+    
     private bool HasPerk(int forceId, int perkId) {
         return _forcePerks.GetValueOrDefault((forceId, perkId), false);
-    }
-
-    public void AddPerk(Perk perk) {
-        _perks.Add(perk.Id, perk);
     }
 }

@@ -1,5 +1,4 @@
 global using Vector2 = Microsoft.Xna.Framework.Vector2;
-global using OneOf;
 global using Color = Microsoft.Xna.Framework.Color;
 
 using System;
@@ -8,7 +7,6 @@ using System.Linq;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework.Media;
 using MonoGame.Extended;
 using WarlockGame.Core.Game;
 using WarlockGame.Core.Game.Graphics;
@@ -117,7 +115,7 @@ public class WarlockGame: Microsoft.Xna.Framework.Game {
         
         Simulation.Initialize();
         
-        UIManager.AddComponent(new Scoreboard(Simulation.GameRules));
+        UIManager.AddComponent(new Scoreboard(Simulation));
         UIManager.AddComponent(new SpellPicker(GameRules.SpellSelections, Simulation));
     }
 

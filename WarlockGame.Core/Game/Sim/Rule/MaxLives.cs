@@ -6,6 +6,5 @@ public class ForceStatus(int lives) {
 }
 
 public struct LivesChanged {
-    public bool Reset { get; set; }
     public int PlayerId { get; set; }
 }

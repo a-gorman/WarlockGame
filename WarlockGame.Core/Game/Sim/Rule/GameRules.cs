@@ -42,8 +42,6 @@ class GameRules {
         foreach (var force in _sim.Forces) {
             Statuses.Add(force.Id, new ForceStatus(InitialLives));
         }
-
-        OnChanged?.Invoke(new LivesChanged { Reset = true });
     }
 
     public void OnWarlockDestroyed(Warlock warlock) {

@@ -12,8 +12,8 @@ namespace WarlockGame.Core.Game;
 static class Configuration {
     // Window settings
     public static string WindowName { get; set; } = null!;
-    public static int ScreenWidth { get; set; }
-    public static int ScreenHeight { get; set; }
+    public static ushort ScreenWidth { get; set; }
+    public static ushort ScreenHeight { get; set; }
     public static bool BorderlessWindow { get; set; }
     
     // Player Settings
@@ -55,8 +55,8 @@ static class Configuration {
 
     public static void ParseArgs(IConfigurationRoot args) {
         WindowName = args["windowName"] ?? "WarlockGame";
-        ScreenHeight = args["screenHeight"]?.Let(int.Parse) ?? 1080;
-        ScreenWidth = args["screenWidth"]?.Let(int.Parse) ?? 1920;
+        ScreenHeight = args["screenHeight"]?.Let(ushort.Parse) ?? 1080;
+        ScreenWidth = args["screenWidth"]?.Let(ushort.Parse) ?? 1920;
         BorderlessWindow = args["borderlessWindow"]?.Let(bool.Parse) ?? true;
         
         SimSpeedFactor = args["simulationSpeedFactor"]?.Let(float.Parse) ?? 1.0f;

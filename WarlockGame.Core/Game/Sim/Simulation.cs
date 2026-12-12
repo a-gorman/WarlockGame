@@ -154,6 +154,7 @@ class Simulation {
                 }
 
                 force.AreSpellsChosen = true;
+                EventManager.SpellsPicked.Invoke(forceId, selectSpells.SpellDefIds);
                 
                 if (Forces.All(x => x.AreSpellsChosen)) {
                     StartRound();
