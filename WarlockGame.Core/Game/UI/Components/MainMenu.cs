@@ -119,7 +119,7 @@ class MainMenu: InterfaceComponent {
         };
         
         var backButton = new Button(_buttonTexture) {
-            Layout = Layout.WithHeight(30, heightOffset: -10, alignment: Alignment.BottomCenter), 
+            Layout = Layout.WithHeight(30, alignment: Alignment.BottomCenter), 
             LeftClick = _ => TransitionToMainState()
         }.Also(x => x.AddComponent(new TextDisplay("Back", Alignment.Center)));
         

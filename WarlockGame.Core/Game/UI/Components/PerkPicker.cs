@@ -52,9 +52,9 @@ sealed class PerkPicker: InterfaceComponent {
 
         if (Visible && !_hasPicked) {
             var timeRemaining = _pickingEndTime - WarlockGame.GameTime.TotalGameTime;
-            var asdf = new Dictionary<string, string>();
-            asdf.Add("time", Math.Max(timeRemaining.Seconds, 0).ToString());
-            _pickingTimeDisplay.Text = PrettyString.Parse("Time remaining: <#c=Red t=$time> seconds", asdf);
+            var variables = new Dictionary<string, string>();
+            variables.Add("time", Math.Max(timeRemaining.Seconds, 0).ToString());
+            _pickingTimeDisplay.Text = PrettyString.Parse("Time remaining: <#c=Red t=$time> seconds", variables);
 
             if (timeRemaining.Ticks <= 0) {
                 var playerId = PlayerManager.LocalPlayerId;

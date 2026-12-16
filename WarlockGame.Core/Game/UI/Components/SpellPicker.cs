@@ -8,6 +8,7 @@ using WarlockGame.Core.Game.Sim;
 using WarlockGame.Core.Game.Sim.Spell;
 using WarlockGame.Core.Game.UI.Components.Basic;
 using WarlockGame.Core.Game.Util;
+using WarlockGame.Core.Game.Util.Collection;
 
 namespace WarlockGame.Core.Game.UI.Components;
 
@@ -19,6 +20,7 @@ class SpellPicker : InterfaceComponent {
     private readonly HashSet<int> _selections = [];
     private readonly int _maxSelections;
     private readonly Simulation _sim;
+    private Handle _gameRestartSubscriptionHandle;
 
     public SpellPicker(int selections, Simulation sim) {
         Clickable = ClickableState.PassThrough;
@@ -107,11 +109,11 @@ class SpellPicker : InterfaceComponent {
     }
 
     protected override void OnAdd() {
-        _sim.EventManager.SubscribeToSimRestarted(OnGameRestart);
+        _gameRestartSubscriptionHandle = _sim.EventManager.SimRestarted.Subscribe(OnGameRestart);
     }
 
     protected override void OnRemove() {
-        _sim.EventManager.UnsubscribeToSimRestarted(OnGameRestart);
+        _sim.EventManager.SimRestarted.Unsubscribe(_gameRestartSubscriptionHandle);
     }
 
     private void OnGameRestart() {

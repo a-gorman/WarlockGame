@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -65,7 +66,7 @@ class InterfaceComponent {
                 field = value;
             }
         }
-    } = new();
+    } = Layout.Fill();
 
     public bool RequiresReindexing { get; set; }
     public bool IsLayoutDirty { get; private set; } = true;
@@ -150,20 +151,28 @@ class InterfaceComponent {
     }
 
     public virtual void RefreshBounds(Rectangle parentBounds) {
-        int width = Layout.HasLayoutFlags(Layout.LayoutFlags.AutoWidth)
+        int width = Layout.Type.HasFlag(Layout.LayoutType.AutoWidth)
             ? parentBounds.Width - 2 * Layout.Width // Interpret layout width as margin
             : Layout.Width;
 
-        int height = Layout.HasLayoutFlags(Layout.LayoutFlags.AutoHeight)
+        int height = Layout.Type.HasFlag(Layout.LayoutType.AutoHeight)
             ? parentBounds.Height - 2 * Layout.Height // Interpret layout height as margin
             : Layout.Height;
 
-        int xOffset = GetBaseXOffset(Layout, width, parentBounds) + Layout.Offset.X;
-        int yOffset = GetBaseYOffset(Layout, height, parentBounds) + Layout.Offset.Y;
+        if (Layout.Type.HasFlag(Layout.LayoutType.LockAspectRatio)) {
+            var lockedWidth = height / Layout.AspectRatio;
+            var lockedHeight = width * Layout.AspectRatio;
+
+            width = Math.Min(width, (int)lockedWidth);
+            height = Math.Min(height, (int)lockedHeight);
+        }
+
+        int xOffset = GetBaseXOffset(Layout, width, parentBounds) + Layout.OffsetX;
+        int yOffset = GetBaseYOffset(Layout, height, parentBounds) + Layout.OffsetY;
 
         var bounds = new Rectangle(xOffset, yOffset, width, height);
 
-        if (Layout.HasLayoutFlags(Layout.LayoutFlags.RestrictBounds)) {
+        if (Layout.Type.HasFlag(Layout.LayoutType.RestrictBounds)) {
             bounds = parentBounds.AtOrigin().GetRelativeRectangle(bounds);
         }
 
@@ -172,7 +181,7 @@ class InterfaceComponent {
     }
 
     private static int GetBaseXOffset(in Layout layout, int width, Rectangle parentBounds) {
-        if (!layout.HasLayoutFlags(Layout.LayoutFlags.OutsideParent)) {
+        if (!layout.Type.HasFlag(Layout.LayoutType.OutsideParent)) {
             if (layout.HasAlignmentFlags(AlignmentFlags.HorizontalCenter)) {
                 return (parentBounds.Width - width) / 2;
             }
@@ -202,7 +211,7 @@ class InterfaceComponent {
     }
 
     private static int GetBaseYOffset(in Layout layout, int height, Rectangle parentBounds) {
-        if (!layout.HasLayoutFlags(Layout.LayoutFlags.OutsideParent)) {
+        if (!layout.Type.HasFlag(Layout.LayoutType.OutsideParent)) {
             if (layout.HasAlignmentFlags(AlignmentFlags.VerticalCenter)) {
                 return (parentBounds.Height - height) / 2;
             }
@@ -250,30 +259,49 @@ class InterfaceComponent {
 readonly record struct Layout {
     public LayoutType Type { get; }
     public Alignment Alignment { get; }
-    public Point Offset { get; }
-    public int Width { get; }
-    public int Height { get; }
-
+    public short OffsetX { get; }
+    public short OffsetY { get; }
+    public ushort Width { get; }
+    public ushort Height { get; }
+    public float AspectRatio { get; }
+    
+    private Layout(
+        LayoutType type, 
+        Alignment alignment = Alignment.TopLeft, 
+        int offsetX = 0,
+        int offsetY = 0,
+        int width = 0, 
+        int height = 0,
+        float aspectRatio = 1f) {
+        Debug.Assert(offsetX is <= short.MaxValue  and >= short.MinValue  && offsetY is <= short.MaxValue and >= short.MinValue 
+                    && width is <= ushort.MaxValue and >= ushort.MinValue && height is <= ushort.MaxValue and >= ushort.MinValue);
+        Debug.Assert(aspectRatio > 0);
+        
+        Type = type;
+        Alignment = alignment;
+        Width = (ushort)width;
+        Height = (ushort)height;
+        OffsetX = (short)offsetX;
+        OffsetY = (short)offsetY;
+        AspectRatio = aspectRatio;
+    }
+    
     public Layout() {
         // By default, fill the parent
         Type = LayoutType.Margin;
         Alignment = Alignment.TopLeft;
     }
     
-    private Layout(LayoutType type, 
-        Alignment alignment = Alignment.TopLeft, 
-        Point offset = new(), 
-        int width = 0, 
-        int height = 0) {
-        Alignment = alignment;
-        Offset = offset;
-        Width = width;
-        Height = height;
-        Type = type;
-    }
-    
     public static Layout Fill() {
         return new Layout();
+    }
+    
+    public static Layout WithAspectRatio(float aspectRatio, int widthMargin = 0, int heightMargin = 0, Alignment alignment = Alignment.Center) {
+        return new Layout(LayoutType.Margin | LayoutType.LockAspectRatio,
+            width: widthMargin,
+            height: heightMargin,
+            aspectRatio: aspectRatio, 
+            alignment: alignment);
     }
     
     public static Layout WithMargin(int margin) {
@@ -289,7 +317,7 @@ readonly record struct Layout {
             alignment: alignment,
             height: height,
             width: widthMargin,
-            offset: new Point(0, heightOffset)
+            offsetY: heightOffset
         );
     }
 
@@ -298,7 +326,7 @@ readonly record struct Layout {
             alignment: alignment,
             height: heightMargin,
             width: width,
-            offset: new Point(widthOffset, 0)
+            offsetX: widthOffset
         );
     }
     
@@ -309,18 +337,11 @@ readonly record struct Layout {
             height: height);
     }
 
-    public static Layout WithBoundingBox(Rectangle boundingBox, Alignment alignment = Alignment.TopLeft) {
-        return new Layout(LayoutType.ManualSize,
-            alignment: alignment,
-            offset: boundingBox.Location,
-            width: boundingBox.Width,
-            height: boundingBox.Height);
-    }
-
     public static Layout WithBoundingBox(int x, int y, int width, int height, Alignment alignment = Alignment.TopLeft) {
         return new Layout(LayoutType.ManualSize,
             alignment: alignment,
-            offset: new Point(x, y),
+            offsetX: x,
+            offsetY: y,
             width: width,
             height: height);
     }
@@ -328,7 +349,8 @@ readonly record struct Layout {
     public static Layout WithUnrestrictedBounds(int x, int y, int width, int height, Alignment alignment = Alignment.TopLeft) {
         return new Layout(LayoutType.Unrestricted,
             alignment: alignment,
-            offset: new Point(x, y),
+            offsetX: x,
+            offsetY: y,
             width: width,
             height: height);
     }
@@ -336,35 +358,32 @@ readonly record struct Layout {
     public static Layout OutsideParent(int x, int y, int width, int height, Alignment alignment = Alignment.TopLeft) {
         return new Layout(LayoutType.Outside,
             alignment: alignment,
-            offset: new Point(x, y),
+            offsetX: x,
+            offsetY: y,
             width: width,
             height: height);
-    }
-    
-    public bool HasLayoutFlags(LayoutFlags flags) {
-        return ((int)Type & (int)flags) == (int)flags;
     }
     
     public bool HasAlignmentFlags(AlignmentFlags flags) {
         return ((int)Alignment & (int)flags) == (int)flags;
     }
     
-    public enum LayoutType: short {
-        Margin           = LayoutFlags.AutoHeight | LayoutFlags.AutoWidth | LayoutFlags.RestrictBounds,
-        HeightMargin     = LayoutFlags.AutoHeight | LayoutFlags.RestrictBounds,
-        WidthMargin      = LayoutFlags.AutoWidth | LayoutFlags.RestrictBounds,
-        ManualSize       = LayoutFlags.RestrictBounds,
-        Unrestricted     = 0,
-        Outside          = LayoutFlags.OutsideParent,
-        OutsideNoOverlap = LayoutFlags.OutsideParent | LayoutFlags.RestrictBounds
-    }
-
     [Flags]
-    public enum LayoutFlags: byte {
+    public enum LayoutType: byte {
+        // Flags
         AutoWidth      = 0b0001,
         AutoHeight     = 0b0010,
         OutsideParent  = 0b0100,
-        RestrictBounds = 0b1000
+        RestrictBounds = 0b1000,
+        LockAspectRatio = 0b0001_0000,
+        
+        Margin           = AutoHeight | AutoWidth | RestrictBounds,
+        HeightMargin     = AutoHeight | RestrictBounds,
+        WidthMargin      = AutoWidth | RestrictBounds,
+        ManualSize       = RestrictBounds,
+        Unrestricted     = 0,
+        Outside          = OutsideParent,
+        OutsideNoOverlap = OutsideParent | RestrictBounds
     }
 }
 
